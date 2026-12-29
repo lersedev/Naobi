@@ -2,14 +2,14 @@
 
 **Find what fills your disk. Check what stays before moving anything to Trash.**
 
-[macOS · Apple Silicon](https://github.com/lersedev/Naobi/releases/download/v0.5.0/Naobi-0.5-macOS-arm64.zip) · [Windows · x64](https://github.com/lersedev/Naobi/releases/download/v0.5.0/Naobi-0.5-Windows-x64.zip) · [Release notes and checksums](https://github.com/lersedev/Naobi/releases/tag/v0.5.0) · [Инструкция на русском](README.ru.md)
+[macOS · Apple Silicon](https://github.com/lersedev/Naobi/releases/download/v0.5.0/Naobi-0.5-macOS-arm64.dmg) · [Windows · x64](https://github.com/lersedev/Naobi/releases/download/v0.5.0/Naobi-0.5-Windows-x64.zip) · [Release notes and checksums](https://github.com/lersedev/Naobi/releases/tag/v0.5.0) · [Инструкция на русском](README.ru.md)
 
 ![Storage overview in dark mode](docs/screens/home-en.png)
 
 ## Install 0.5.0
 
-1. Download the ZIP for your computer. Compare its SHA-256 hash with the release file using `shasum -a 256 <zip>` on macOS or `Get-FileHash <zip>` in PowerShell.
-2. **Mac** — unzip, move Naobi.app to Applications and launch it. The app has an ad hoc signature and is not notarized. **Windows** — extract both files into the same directory, then open Naobi.exe. WebView2 Runtime is required. The executable is unsigned.
+1. Download the installer or archive for your computer. Compare its SHA-256 hash with the release file using `shasum -a 256 Naobi-0.5-macOS-arm64.dmg` on macOS or `Get-FileHash <zip>` in PowerShell.
+2. **Mac** — open the DMG and drag Naobi into Applications. Eject the disk image and launch Naobi from Applications. The DMG and app are signed with Developer ID and notarized by Apple. **Windows** — extract the ZIP contents into the same directory, then open Naobi.exe. WebView2 Runtime is required. The executable is unsigned.
 3. Your OS may block an unverified build. If you cannot verify it, use the source build instructions below. Keep system protections enabled.
 
 ## How it works

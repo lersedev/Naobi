@@ -2,15 +2,15 @@
 
 Анализ диска и поиск дубликатов для macOS и Windows. Naobi работает локально, без учётной записи и телеметрии. Интерфейс доступен на десяти языках.
 
-[Скачать для macOS · Apple Silicon](https://github.com/lersedev/Naobi/releases/download/v0.5.0/Naobi-0.5-macOS-arm64.zip) · [Скачать для Windows · x64](https://github.com/lersedev/Naobi/releases/download/v0.5.0/Naobi-0.5-Windows-x64.zip) · [English](README.md)
+[Скачать для macOS · Apple Silicon](https://github.com/lersedev/Naobi/releases/download/v0.5.0/Naobi-0.5-macOS-arm64.dmg) · [Скачать для Windows · x64](https://github.com/lersedev/Naobi/releases/download/v0.5.0/Naobi-0.5-Windows-x64.zip) · [English](README.md)
 
 ![Обзор диска](docs/screens/home-ru.png)
 
 ## Установка
 
-Сравните SHA-256 архива с файлом [SHA256SUMS.txt в релизе](https://github.com/lersedev/Naobi/releases/tag/v0.5.0). На Mac выполните в папке загрузки `shasum -a 256 Naobi-0.5-macOS-arm64.zip`, на Windows откройте PowerShell и выполните `Get-FileHash Naobi-0.5-Windows-x64.zip`.
+Сравните SHA-256 загруженного файла с файлом [SHA256SUMS.txt в релизе](https://github.com/lersedev/Naobi/releases/tag/v0.5.0). На Mac выполните в папке загрузки `shasum -a 256 Naobi-0.5-macOS-arm64.dmg`, на Windows откройте PowerShell и выполните `Get-FileHash Naobi-0.5-Windows-x64.zip`.
 
-- **macOS** — распакуйте ZIP, перенесите Naobi.app в «Программы» и откройте. У сборки локальная подпись без нотариального заверения Apple.
+- **macOS** — откройте DMG и перетащите Naobi в «Программы». Извлеките образ диска и запустите Naobi из «Программ». Образ и приложение подписаны сертификатом Developer ID и прошли нотариальную проверку Apple.
 - **Windows** — распакуйте весь архив. Оставьте WebView2Loader.dll рядом с Naobi.exe и запустите приложение. Нужен WebView2 Runtime. У приложения нет подписи издателя.
 
 Система может заблокировать запуск. Не отключайте защиту. Альтернативный вариант — [сборка из исходников](README.md#build).
