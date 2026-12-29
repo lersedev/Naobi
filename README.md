@@ -1,13 +1,16 @@
-# Naobi 0.2 — local preview
+# Naobi 0.3 — local preview
 
 A desktop storage analyzer for macOS and Windows. Rust handles disk access, scanning, validation and Trash operations. Tao and Wry host the embedded user interface. No network service, account, telemetry or external font server is required. Manrope license terms are in ui/Manrope-LICENSE.
 
 ## Using Naobi
 
 1. Start in Downloads or choose a folder. The cache shortcut inspects the macOS user cache or Windows temporary folder for old temporary files only.
-2. Scan once. The space analyzer summarizes logical sizes by file type and first-level folder. Review files by category, sort by name, age or size, or filter by path. Open the containing folder to inspect an item.
-3. Select individual items or the currently displayed rows. Selections persist across categories, including when hidden by filters. Review every path in the confirmation sheet. Cancel to keep all files.
-4. Restore moved items in Finder or Recycle Bin. Free space usually does not increase until the system Trash is emptied separately.
+2. Add up to 12 non-overlapping folders and exclude subfolders for this session. A read-only location makes the entire selection read-only. Changing sources resets the scan. Clear checked rows first.
+3. Quick analysis reads metadata only. Drill into folders, filter by file type, search by path and inspect the largest files below the current folder in pages of 50. A full scan also looks for duplicates and cleanup candidates. Review files by category, sort by name, age or size, or filter by path. Open the containing folder to inspect an item.
+4. Select individual items or the currently displayed rows. Selections persist across categories, including when hidden by filters. Review every path in the confirmation sheet. Cancel to keep all files.
+5. Restore moved items in Finder or Recycle Bin. Free space usually does not increase until the system Trash is emptied separately.
+
+JSON export saves scan statistics, folder and type totals, candidate paths and the 50 largest files across all sources. Filters do not redact this report. Save as a new .json file. Do not share reports without checking the paths.
 
 The overview displays disk usage and CPU and memory samples. Choose English, Russian, German, French, Spanish, Italian, Portuguese, Polish, Japanese or Simplified Chinese. The theme and language are saved locally.
 
@@ -15,15 +18,15 @@ The overview displays disk usage and CPU and memory samples. Choose English, Rus
 
 * Temporary files and incomplete downloads with a matching extension and modification age of at least 30 days.
 * Installer packages and disk images (DMG, PKG, MSI, MSIX, ISO) at least 7 days old.
-* Large files from 100 MB, or files from 1 MB last modified at least 180 days ago. Age and size do not imply that an item is disposable.
-* In a normal folder scan, equal-sized files are compared using BLAKE3. One path per duplicate group is retained outside every category. The other paths are listed as duplicates only. File metadata may differ.
+* Defaults are 100 MB, or 1 MB when last modified at least 180 days ago. Customize the large-file size and age thresholds before the next full scan. Age and size do not imply that an item is disposable.
+* In a normal folder scan, equal-sized files across all roots are compared using BLAKE3. At 1 MB or larger a first/last 4 KiB check rules out mismatches before full hashing. Use Keep this copy to change the retained path for a whole group before selecting files. One path per duplicate group is retained outside every category. The other paths are listed as duplicates only. File metadata may differ.
 * Folder scans outside known personal directories are read-only. The dedicated cache shortcut permits review and Trash for the narrow temporary-file rules. Hidden names, links and some application directories are skipped. The scan stays on one filesystem, up to 32 levels, 150,000 entries and 2,000 candidates. Skipped counts cover encountered read errors, not intentional exclusions. Logical bytes can differ from actual physical disk usage.
 * Naobi verifies selected files and retained copies again before each move. It cannot eliminate races with other writers. Avoid active applications, cloud sync, untrusted folders and backups. Finder may request automation permission on macOS. The app never empties Trash.
 * Formatting opens Disk Utility or Disk Management without passing a drive or an erase command. Always back up first and verify the external volume and format in the OS.
 
 ## Build
 
-Use stable Rust and platform build tools. Run `cargo test --locked` and `cargo run --locked`.
+Use stable Rust and platform build tools. Run `cargo test --locked`, `node tests/ui.cjs` (Node.js) and `cargo run --locked`.
 
 * macOS with Xcode Command Line Tools — `bash scripts/mac.sh` creates dist/Naobi.app with an ad hoc signature. No notarization.
 * Windows with MSVC Build Tools and WebView2 Runtime — `cargo build --locked --release` creates target/release/naobi.exe. GNU LLVM builds also require the matching WebView2Loader.dll next to the executable.
