@@ -82,7 +82,8 @@ const size = (n) => {
   );
 };
 const sum = (arr) => arr.reduce((a, v) => a + v.size, 0);
-const short = (s) => esc((s || "").split(mac ? "/" : /[/\\]/).pop());
+const basename = (s) => (s || "").split(mac ? "/" : /[/\\]/).pop();
+const short = (s) => esc(basename(s));
 const btn = (id, label, i, cls = "") =>
   `<button class="${cls}" data-id="${id}">${i == null ? "" : icon(i)}${label}</button>`;
 const tool = (id, i, title) =>
@@ -144,7 +145,7 @@ function receive(key, d) {
     root = options.roots[0] || "";
   }
   if (key === "init") {
-    downloadRoot = d.downloads ?? d.root;
+    downloadRoot = d.downloads || "";
     ({ root, disks, mac } = d);
     if (!loaded) {
       if (Object.keys(languages).includes(d.prefs?.lang)) lang = d.prefs.lang;
@@ -160,6 +161,7 @@ function receive(key, d) {
   if (key === "cancelled") {
     busy = "";
     notice = w[8];
+    if (report && page === "map") browse(query.folder, query.offset);
   }
   if (key === "results") {
     reset();
@@ -275,7 +277,7 @@ function source() {
   const quick = `<button data-id="quick" class="secondary" title="${z[1]}">${icon(9)}${z[0]}</button>`;
   const scan = btn("scan", z[20], 11, "primary");
   const actions =
-    cache && ["dup", "big", "install"].includes(page)
+    !root || (cache && ["dup", "big", "install"].includes(page))
       ? ""
       : `<div class="actions">${quick}${scan}</div>`;
   const title = `<div class="scope">${icon(8)}<span class="sourcePath" title="${attr(options.roots.join("\n"))}">${esc(root) || w[19]}</span>${multiple ? "<b>+" + (options.roots.length - 1) + "</b>" : ""}${options.excluded.length ? "<small>" + z[21] + " " + options.excluded.length + "</small>" : ""}</div>`;
@@ -315,11 +317,11 @@ function tree() {
     types = Object.entries(v.types).sort((a, b) => b[1] - a[1]),
     total = types.reduce((s, p) => s + p[1], 0);
   const up = v.folder && (v.parent || options.roots.length > 1);
-  const heading = `<div class="row">${up ? btn("up", z[10], 21, "secondary") : icon(8)}<span class="path current">${v.folder === root && options.roots.length === 1 ? x[24] : esc(v.folder) || z[19]}</span><b>${size(total)}</b></div>`;
+  const heading = `<div class="row">${up ? btn("up", z[10], 21, "secondary") : icon(8)}<span class="path current">${v.folder === root && options.roots.length === 1 ? x[24] : esc(v.folder) || z[19]}</span><b>${query.family ? size(v.bytes) + " / " : ""}${size(total)}</b></div>`;
   const segments = types
     .map(
       ([k, n]) =>
-        `<i style="width:${(100 * n) / total}%;background:${inks[families.indexOf(k)]}"></i>`,
+        `<i style="opacity:${query.family && k !== query.family ? 0.25 : 1};width:${(100 * n) / total}%;background:${inks[families.indexOf(k)]}"></i>`,
     )
     .join("");
   const legend = types
@@ -500,6 +502,14 @@ function fileText(i) {
   );
   return `<div class="fileText"><bdi title="${attr(i.path)}">${name}</bdi><small class="path">${esc(dir)}</small>${i.keep ? `<small class="path keep">${icon(6)}${t[15]} · ${esc(i.keep)}</small>` : ""}</div>`;
 }
+function bulkText() {
+  return (
+    (visible.every((i) => selected.has(i.id)) ? x[13] : x[27]) +
+    " (" +
+    visible.length +
+    ")"
+  );
+}
 function list() {
   const rows = items(page)
     .filter((i) => i.path.toLowerCase().includes(filter.toLowerCase()))
@@ -507,22 +517,15 @@ function list() {
       sort === 1
         ? b.age - a.age
         : sort === 2
-          ? a.path.localeCompare(b.path)
+          ? basename(a.path).localeCompare(basename(b.path), lang, {
+              numeric: true,
+            }) || a.path.localeCompare(b.path, lang)
           : b.size - a.size,
     );
   visible = rows.slice(0, limit);
-  const allChecked = visible.every((i) => selected.has(i.id));
+
   const bulk =
-    readonly || !visible.length
-      ? ""
-      : btn(
-          "bulk",
-          allChecked
-            ? x[13] + " (" + visible.length + ")"
-            : x[27] + " (" + visible.length + ")",
-          null,
-          "minor",
-        );
+    readonly || !visible.length ? "" : btn("bulk", bulkText(), null, "minor");
   $("#list").innerHTML =
     `<div class="row listHead"><b>${w[23]} · ${numeral(rows.length)} · ${size(sum(rows))}</b>${bulk}</div>` +
     (visible
@@ -591,6 +594,8 @@ document.onchange = (e) => {
   }
   if (el.type === "checkbox" && !readonly && !busy) {
     selected[el.checked ? "add" : "delete"](+el.value);
+    const bulk = $('#list button[data-id="bulk"]');
+    if (bulk) bulk.textContent = bulkText();
     footer();
   }
 };

@@ -287,3 +287,16 @@ fn main() {
         }
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn export_does_not_replace_an_existing_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("report.json");
+        std::fs::write(&path, b"previous").unwrap();
+        assert!(export(&scan::Report::default(), &path).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(), b"previous");
+    }
+}

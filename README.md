@@ -1,4 +1,18 @@
-# Naobi 0.5 — local preview
+# Naobi
+
+**Find what fills your disk. Check what stays before moving anything to Trash.**
+
+[macOS · Apple Silicon](https://github.com/lersedev/Naobi/releases/download/v0.5.0/Naobi-0.5-macOS-arm64.zip) · [Windows · x64](https://github.com/lersedev/Naobi/releases/download/v0.5.0/Naobi-0.5-Windows-x64.zip) · [Release notes and checksums](https://github.com/lersedev/Naobi/releases/tag/v0.5.0) · [Инструкция на русском](README.ru.md)
+
+![Storage overview in dark mode](docs/screens/home-en.png)
+
+## Install 0.5.0
+
+1. Download the ZIP for your computer. Compare its SHA-256 hash with the release file using `shasum -a 256 <zip>` on macOS or `Get-FileHash <zip>` in PowerShell.
+2. **Mac** — unzip, move Naobi.app to Applications and launch it. The app has an ad hoc signature and is not notarized. **Windows** — extract both files into the same directory, then open Naobi.exe. WebView2 Runtime is required. The executable is unsigned.
+3. Your OS may block an unverified build. If you cannot verify it, use the source build instructions below. Keep system protections enabled.
+
+## How it works
 
 A desktop storage analyzer for macOS and Windows. Rust handles disk access, scanning, validation and Trash operations. Tao and Wry host the embedded user interface. No network service, account, telemetry or external font server is required. Manrope license terms are in ui/Manrope-LICENSE.
 
@@ -13,6 +27,16 @@ A desktop storage analyzer for macOS and Windows. Rust handles disk access, scan
 JSON export saves scan statistics, folder and type totals, candidate paths and the 50 largest files across all sources. Filters do not redact this report. Save as a new .json file. Do not share reports without checking the paths.
 
 The overview displays disk usage and CPU and memory samples. Choose English, Russian, German, French, Spanish, Italian, Portuguese, Polish, Japanese or Simplified Chinese. The theme and language are saved locally.
+
+## Screenshots
+
+These examples use fictional file paths and sample data. Click an image to enlarge it.
+
+| File types and folders | Results in light mode |
+| --- | --- |
+| ![Folder analysis](docs/screens/map-en.png) | ![List with selection](docs/screens/all-light-en.png) |
+| **Final review** | **Mounted drives** |
+| ![Review retained copies](docs/screens/review-en.png) | ![Volumes](docs/screens/disks-en.png) |
 
 ## Detection and limits
 
