@@ -1,4 +1,4 @@
-# Naobi 0.4 — local preview
+# Naobi 0.5 — local preview
 
 A desktop storage analyzer for macOS and Windows. Rust handles disk access, scanning, validation and Trash operations. Tao and Wry host the embedded user interface. No network service, account, telemetry or external font server is required. Manrope license terms are in ui/Manrope-LICENSE.
 

@@ -26,6 +26,11 @@ eval(
 function click(id){document.onclick({target:{closest:()=>({dataset:{id}})}})}
 for(const k of Object.keys(languages)){
 lang=k;receive('init',{root:'/demo',downloads:'/demo',options:{roots:['/demo'],excluded:[],cache:false},mac:true,disks:[{size:500,free:210,name:'Test',fs:'APFS'}]})
+assert(storageCard({size:512,free:186.4,name:'<img>'}).includes('64%'))
+assert(!storageCard({size:512,free:0,name:'<img>'}).includes('<img>'))
+assert(storageCard({size:512,free:0}).includes('100%'))
+assert(storageCard({size:512,free:512}).includes('>0%'))
+assert(!storageCard({size:0,free:0}).includes('NaN'))
 assert.equal(z.length,26);assert.equal(x.length,36);assert.equal(t.length,32)
 click('quick');assert.equal(calls.at(-1).fast,true)
 const reportData={checked:2,skipped:0,protected:0,items:[],bytes:150,hashed:0,elapsed_ms:17}

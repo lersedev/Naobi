@@ -6,13 +6,13 @@
 }
 body {
   --fg: #f1f5ff;
-  --muted: #acbad4;
-  --line: #afc5ff22;
-  --panel: #aecbff0d;
-  --solid: #18233c;
-  --accent: #87dfff;
+  --muted: #b0b6c2;
+  --line: #ffffff19;
+  --panel: #ffffff0c;
+  --solid: #24272e;
+  --accent: #8fc5ff;
   --fill: #abc6ff15;
-  --side: #08112685;
+  --side: #0d101480;
   --active: #6da7ff21;
   --outline: #7cdbff;
   --shadow: 0 8px 28px #080e2119;
@@ -26,8 +26,8 @@ body {
   grid-template-rows: minmax(0, 1fr) auto;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 82% -15%, #26458867, transparent 65%),
-    radial-gradient(ellipse at 6% 125%, #432e8342, transparent 65%), #0b1224;
+    radial-gradient(ellipse at 82% -15%, #33486940, transparent 65%),
+    radial-gradient(ellipse at 6% 125%, #21273630, transparent 65%), #14161b;
   color: var(--fg);
   font:
     500 14px/1.45 Manrope,
@@ -51,8 +51,8 @@ body.light {
   --outline: #1558cf;
   --shadow: 0 6px 22px #44688c0c;
   background:
-    radial-gradient(ellipse at 90% 10%, #caeaff, transparent 65%),
-    radial-gradient(ellipse at 5% 100%, #e5e1ff, transparent 60%), #edf4ff;
+    radial-gradient(ellipse at 90% 10%, #deecfa, transparent 65%),
+    radial-gradient(ellipse at 5% 100%, #e7eaf1, transparent 60%), #f4f6fa;
 }
 button,
 select,
@@ -256,7 +256,7 @@ nav button:hover {
   color: var(--fg);
 }
 nav [aria-current] {
-  background: linear-gradient(105deg, #3b9fff26, #8d74ff20);
+  background: var(--active);
   box-shadow: inset 0 0 0 1px #6395f634;
   color: var(--accent);
 }
@@ -374,67 +374,128 @@ section + section {
   margin-top: var(--gap);
 }
 .hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 80% 85%, #4435b6c7, transparent 58%),
-    linear-gradient(118deg, #162f5a, #183168 49%, #222567);
-  color: white;
-  border-color: #95baff5c;
-  box-shadow:
-    0 10px 26px #05092220,
-    inset 0 1px #ffffff1f;
-  display: flex;
+  --tick: #ffffff23;
+  --dial: #70bbff;
+  --space: clamp(22px, 2.6vw, 42px);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(210px, 32%);
+  column-gap: var(--space);
   align-items: center;
-  padding: clamp(24px, 2.35vw, 36px) clamp(26px, 2.7vw, 44px);
+  padding: 24px var(--space);
 }
-.art {
+.light .hero {
+  --tick: #162b521b;
+  --dial: #2475eb;
+}
+.dial {
+  position: relative;
+  width: clamp(116px, 12vw, 158px);
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.dial svg {
   position: absolute;
-  right: 0;
+  inset: 0;
+  width: 100%;
   height: 100%;
-  width: 45%;
-  z-index: -1;
-  pointer-events: none;
+  color: var(--dial);
 }
-.driveInfo {
-  width: 58%;
-  min-width: 0;
+.dial b {
+  font-size: clamp(24px, 2.4vw, 32px);
+  letter-spacing: -0.045em;
+  line-height: 1.25;
+}
+.dial small {
+  font-size: 11px;
 }
 .drive {
-  gap: 8px;
-  font-weight: 650;
+  gap: 9px;
   font-size: 15px;
+  font-weight: 650;
 }
 .drive span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.drive small {
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  padding: 2px 6px;
+  background: var(--fill);
+  border-radius: 5px;
+  max-width: 35%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.drive small {
-  background: #ffffff16;
-  color: #d0e5ff;
-  letter-spacing: 0.035em;
-  padding: 3px 8px;
-  border-radius: 7px;
-  font-size: 10px;
+.driveInfo > small {
+  font-size: 14px;
 }
 .value {
   display: flex;
   align-items: baseline;
-  gap: 12px;
-  flex-wrap: wrap;
-  font-size: clamp(40px, 4.4vw, 62px);
-  line-height: 1.16;
-  letter-spacing: -0.042em;
-  font-weight: 780;
-  margin: 16px 0 22px;
+  gap: 0.16em;
+  font-size: clamp(36px, 4vw, 56px);
+  line-height: 1.15;
+  font-weight: 730;
+  letter-spacing: -0.04em;
+  margin: 8px 0 4px;
 }
-.value span {
+.value i {
+  font-size: 0.64em;
+  font-style: normal;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+.capacity {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  border-left: 1px solid var(--line);
+  padding: 10px 0 10px var(--space);
+}
+.capacity div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.capacity dt {
+  color: var(--muted);
+  font-size: 14px;
+}
+.capacity dd {
+  font-weight: 670;
   font-size: 16px;
-  font-weight: 550;
-  letter-spacing: 0;
-  color: #d6e5ff;
+  margin: 0;
+}
+.mount {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  margin-top: 18px;
+}
+@media (max-height: 740px), (max-width: 1060px) {
+  .dial {
+    width: 114px;
+  }
+  .dial b {
+    font-size: 23px;
+  }
+  .hero {
+    --space: 21px;
+  }
+  .value {
+    font-size: 36px;
+  }
+  .capacity dd {
+    font-size: 14px;
+  }
 }
 .bar,
 .segments {
@@ -448,16 +509,6 @@ section + section {
   height: 100%;
   background: linear-gradient(90deg, #51e3f7, #679aff 56%, #b397ff);
   border-radius: 8px;
-}
-.hero .bar {
-  background: #ffffff33;
-}
-.usage {
-  color: #dbe9ff;
-  font-size: 12px;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 11px;
 }
 .source {
   padding: 16px 20px;
@@ -574,11 +625,11 @@ section + section {
   box-shadow:
     inset 0 1px #ffffff49,
     0 4px 14px #2843ba30;
-  background: linear-gradient(118deg, #2868e5, #654ada);
+  background: linear-gradient(#287cf5, #1865df);
   padding: 11px 17px;
 }
 .primary:hover {
-  background: linear-gradient(118deg, #235ed4, #5340c5);
+  background: #185ac9;
 }
 .danger {
   background: #b6334a;
@@ -874,16 +925,9 @@ em {
 .branch svg {
   color: var(--accent);
 }
-.driveCard h3 {
-  flex: 1;
-}
-.driveCard,
 .utility,
 [role="status"] {
   overflow-wrap: anywhere;
-}
-.driveCard .bar {
-  margin: 16px 0 12px;
 }
 section[role="status"] {
   margin-bottom: var(--gap);
@@ -935,13 +979,6 @@ summary {
   }
   .hero {
     padding: 18px 24px;
-  }
-  .value {
-    font-size: 41px;
-    margin: 10px 0 16px;
-  }
-  .value span {
-    font-size: 14px;
   }
   .tile {
     padding: 14px;
@@ -1002,21 +1039,6 @@ summary {
     animation: none;
   }
 }
-.value strong {
-  font-weight: inherit;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.2em;
-}
-.value strong i {
-  font-size: 0.76em;
-  letter-spacing: -0.02em;
-  font-style: normal;
-}
-.value {
-  column-gap: 12px;
-  row-gap: 4px;
-}
 .path,
 bdi {
   white-space: pre-wrap;
@@ -1037,15 +1059,8 @@ bdi {
 .modalActions button {
   min-width: 105px;
 }
-.branch .row b,
-.usage span {
+.branch .row b {
   white-space: nowrap;
-}
-.driveCard .row {
-  flex-wrap: wrap;
-}
-.driveCard .row h3 {
-  min-width: 100px;
 }
 .end b,
 .row > b {
@@ -1089,10 +1104,6 @@ bdi {
   }
   .hero {
     padding-block: 22px;
-  }
-  .value {
-    font-size: 48px;
-    margin: 12px 0 18px;
   }
   .source {
     padding-block: 14px;

@@ -348,39 +348,40 @@ function tree() {
   $("#tree").innerHTML =
     `<section>${heading}${total ? '<div class="segments">' + segments + '</div><div class="legend">' + legend + "</div>" : ""}${groups ? '<h3 class="sub">' + x[14] + "</h3>" + groups : ""}${v.folders.length > foldLimit ? btn("foldMore", x[28]) : ""}</section><section class="files"><div class="row listHead"><h3>${z[9]} · ${numeral(v.count)}</h3>${pager}</div>${files || empty()}</section>`;
 }
-function sculpture() {
-  const layers = [
-    ["#dfacff", "#924fff", "#4630cc"],
-    ["#7cfaff", "#00baf5", "#245ae0"],
-    ["#cbfaff", "#59baff", "#3542ea"],
-  ];
-  return `<svg class="art" viewBox="0 0 410 220" aria-hidden="true">
- <defs><linearGradient id="edge"><stop stop-color="#acdcff"/><stop offset=".25" stop-color="#fff"/><stop offset=".6" stop-color="#c4ddff" stop-opacity=".35"/><stop offset="1" stop-color="#88f4ff"/></linearGradient>
- <radialGradient id="aura"><stop stop-color="#6979ff" stop-opacity=".7"/><stop offset="1" stop-color="#6783ff" stop-opacity="0"/></radialGradient>
- ${layers.map(([a, b, c], i) => `<linearGradient id="glass${i}" x1=".15" y1=".95" x2=".77" y2="0"><stop stop-color="${a}"/><stop offset=".38" stop-color="${b}" stop-opacity=".93"/><stop offset=".86" stop-color="${c}" stop-opacity=".67"/><stop offset="1" stop-color="${b}"/></linearGradient><linearGradient id="side${i}"><stop stop-color="${a}"/><stop offset=".08" stop-color="${c}"/><stop offset=".45" stop-color="${b}"/><stop offset=".52" stop-color="${a}"/><stop offset=".63" stop-color="${b}"/><stop offset=".92" stop-color="${c}"/><stop offset="1" stop-color="${a}"/></linearGradient>`).join("")}</defs>
- <ellipse cx="220" cy="120" rx="187" ry="138" fill="url(#aura)"/>
- ${[132, 150, 169, 190, 214, 240].map((r, i) => `<ellipse transform="rotate(-17 219 120)" cx="219" cy="120" rx="${r}" ry="${r * 0.39}" fill="none" stroke="#aedaff" stroke-opacity="${0.28 - i * 0.037}" stroke-width=".8"/>`).join("")}
- ${layers
-   .map(
-     (
-       _,
-       i,
-     ) => `<g transform="translate(222 ${144 - i * 37})"><path d="M-98 0v8q0 6 12 12l69 31q17 7 34 0l69-31q12-5 12-12V0" fill="url(#side${i})" stroke="url(#edge)" stroke-width=".8"/>
- <path d="M-86 -10L-17 -41Q0 -48 17 -41L86 -10Q110 0 86 11L17 42Q0 49 -17 42L-86 11Q-110 0 -86 -10Z" fill="url(#glass${i})" stroke="url(#edge)" stroke-width="1.5"/>
- <path d="M-83 -5L-15 -36Q0 -42 15 -36L83 -5Q94 0 83 5L15 36Q0 42 -15 36L-83 5Q-94 0 -83 -5Z" fill="none" stroke="#e7ffff" stroke-opacity=".33"/>
- </g>`,
-   )
-   .join("")}
- <path d="M278 30Q279 50 297 51Q279 52 278 72Q277 52 259 51Q277 50 278 30" fill="white"/><circle cx="113" cy="161" r="2" fill="#bbffff"/><circle cx="352" cy="93" r="2" fill="#a0d9ff"/></svg>`;
+function storageCard(d, showMount = false) {
+  if (!d || !(d.size > 0) || !Number.isFinite(d.free))
+    return "<section><h3>" + w[22] + "</h3></section>";
+  const free = Math.max(0, Math.min(d.size, d.free));
+  const used = d.size - free;
+  const pct = Math.round((100 * used) / d.size);
+  const ticks = Array.from(
+    { length: 100 },
+    (_, i) =>
+      '<path transform="rotate(' +
+      i * 3.6 +
+      ' 70 70)" d="M70 3v12" stroke="' +
+      (i < pct ? "currentColor" : "var(--tick)") +
+      '"/>',
+  ).join("");
+  return `<section class="hero">
+  <div class="dial">
+   <svg aria-hidden="true" viewBox="0 0 140 140" stroke-width="2.4" stroke-linecap="round">${ticks}</svg>
+   <b>${pct}%</b><small>${t[5]}</small>
+  </div>
+  <div class="driveInfo">
+    <div class="drive">${icon(3)}<span>${esc(d.name || d.mount)}</span>${d.fs ? "<small>" + esc(d.fs.toUpperCase()) + "</small>" : ""}</div>
+    <div class="value">${size(free).replace(/\u00a0([^\s]+)$/, "<i>$1</i>")}</div>
+    <small>${t[4]}</small>
+  </div>
+  <dl class="capacity">
+    <div><dt>${t[5]}</dt><dd>${size(used)}</dd></div>
+    <div><dt>${t[6]}</dt><dd>${size(d.size)}</dd></div>
+  </dl>
+  ${showMount ? '<div class="mount path">' + esc(d.mount) + "</div>" : ""}
+  </section>`;
 }
 function home() {
-  const d = disks[0],
-    pct = d ? Math.round((1 - d.free / d.size) * 100) : 0;
-  const info = d
-    ? `<div class="drive">${icon(3)}<span>${esc(d.name || d.mount)}</span><small>${esc(d.fs?.toUpperCase())}</small></div><div class="value"><strong>${size(d.free).replace("\u00a0", "<i>")}</i></strong><span>${t[4].toLocaleLowerCase(lang)}</span></div>
- <div class="bar"><i style="width:${pct}%"></i></div><div class="row usage"><span>${t[5]} · ${size(d.size - d.free)} (${pct}%)</span><span>${t[6]} · ${size(d.size)}</span></div>`
-    : `<h3>${w[22]}</h3>`;
-  return `<section class="hero">${sculpture()}<div class="driveInfo">${info}</div></section>
+  return `${storageCard(disks[0])}
  <h2>${w[0]}</h2>${source()}<h2>${t[7]}</h2><div class="tiles">${kinds.map((k, i) => `<button class="tile" data-id="${k}"><i style="--ink:${inks[i]}">${icon(glyph[k])}</i><div><h3>${labels[k]}</h3><small>${report && !report.fast && (!cache || k === "junk") ? size(sum(items(k))) + " · " + w[23] + " " + numeral(items(k).length) : descriptions()[i]}</small></div>${icon(13)}</button>`).join("")}</div>`;
 }
 function descriptions() {
@@ -393,12 +394,8 @@ function descriptions() {
 }
 function diskView() {
   return (
-    (disks
-      .map(
-        (d) =>
-          `<section class="driveCard"><div class="row">${icon(3)}<h3>${esc(d.name || d.mount)}</h3><small>${esc(d.fs.toUpperCase())} · ${esc(d.mount)}</small></div><div class="bar"><i style="width:${100 - (100 * d.free) / d.size}%"></i></div><div class="row"><span>${t[4]} · ${size(d.free)}</span><small>${t[6]} · ${size(d.size)}</small></div></section>`,
-      )
-      .join("") || "<section>" + w[22] + "</section>") +
+    (disks.map((d) => storageCard(d, true)).join("") ||
+      "<section>" + w[22] + "</section>") +
     `<section class="utility"><h3>${t[22]}</h3><p>${t[23]}</p><div class="row wrap"><small>${mac ? "APFS · exFAT · FAT" : "NTFS · exFAT · FAT32"}</small>${btn("utility", t[24], 5, "secondary")}</div></section>`
   );
 }
@@ -452,7 +449,7 @@ function render() {
   const nav = (keys) =>
     `<div class="navGroup">${keys.map((k) => `<button data-id="${k}" ${page === k ? 'aria-current="page"' : ""}>${icon(glyph[k])}<span>${labels[k]}</span></button>`).join("")}</div>`;
   $("aside").innerHTML =
-    `<div class="logo"><img alt="" src="${$("#brand").src}">Naobi<small>0.4</small></div><nav>${nav(["home", "all", "map"])}${nav(kinds)}${nav(["disks"])}</nav><div class="bottom"><div id="metrics"></div><select id="language" aria-label="Language">${Object.entries(
+    `<div class="logo"><img alt="" src="${$("#brand").src}">Naobi<small>0.5</small></div><nav>${nav(["home", "all", "map"])}${nav(kinds)}${nav(["disks"])}</nav><div class="bottom"><div id="metrics"></div><select id="language" aria-label="Language">${Object.entries(
       languages,
     )
       .map(
