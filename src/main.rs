@@ -18,6 +18,8 @@ enum Msg {
     Request(Value),
     Result(scan::Report),
     Moved(usize),
+    Progress(usize, u64, usize),
+    Stats(Value),
 }
 fn disks() -> Value {
     let mut list = vec![];
@@ -49,17 +51,38 @@ fn utility() -> bool {
     };
     result.is_ok()
 }
+
+fn settings() -> Option<std::path::PathBuf> {
+    Some(
+        dirs::config_dir()?
+            .join("app.naobi.cleaner")
+            .join("preferences.json"),
+    )
+}
+fn reveal(p: &std::path::Path) -> bool {
+    #[cfg(target_os = "macos")]
+    let r = Command::new("/usr/bin/open").arg("-R").arg(p).spawn();
+    #[cfg(windows)]
+    let r = Command::new(
+        std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_default())
+            .join("explorer.exe"),
+    )
+    .arg(p.parent().unwrap_or(p))
+    .spawn();
+    r.is_ok()
+}
 fn main() {
     let event_loop = EventLoopBuilder::<Msg>::with_user_event().build();
     let window = WindowBuilder::new()
-        .with_title("Luma")
-        .with_inner_size(LogicalSize::new(1080., 740.))
-        .with_min_inner_size(LogicalSize::new(850., 620.))
+        .with_title("Naobi")
+        .with_inner_size(LogicalSize::new(1160., 790.))
+        .with_min_inner_size(LogicalSize::new(940., 680.))
         .build(&event_loop)
         .unwrap();
     let proxy = event_loop.create_proxy();
     let ipc = proxy.clone();
     let html = include_str!("../ui/index.html")
+        .replace("/*LOGO*/", env!("NAOBI_LOGO"))
         .replace(
             "/*STYLE*/",
             concat!(
@@ -86,7 +109,20 @@ fn main() {
     let mut report = scan::Report::default();
     let mut busy = false;
     let stop = Arc::new(AtomicBool::new(false));
-    let mut root = dirs::download_dir().and_then(|d| d.canonicalize().ok());
+    let downloads = dirs::download_dir().and_then(|d| d.canonicalize().ok());
+    let mut root = downloads.clone();
+    let mut cache = false;
+    let mut readonly = false;
+    let stats = proxy.clone();
+    std::thread::spawn(move || {
+        let mut sys = sysinfo::System::new();
+        loop {
+            sys.refresh_cpu_usage();
+            sys.refresh_memory();
+            if stats.send_event(Msg::Stats(json!({"cpu":sys.global_cpu_usage(),"ram":sys.used_memory(),"total":sys.total_memory()}))).is_err(){break}
+            std::thread::sleep(std::time::Duration::from_secs(3))
+        }
+    });
     event_loop.run(move |event, _, flow| {
         *flow = ControlFlow::Wait;
         match event {
@@ -95,6 +131,8 @@ fn main() {
                 ..
             } => *flow = ControlFlow::Exit,
             Event::UserEvent(msg) => match msg {
+                Msg::Stats(data)=>send("stats",data),
+                Msg::Progress(n,size,step)=>send("progress",json!([n,size,step])),
                 Msg::Result(r) => {
                     busy = false;
                     report = r;
@@ -112,7 +150,7 @@ fn main() {
                     match v["cmd"].as_str().unwrap_or("") {
                         "init" => send(
                             "init",
-                            json!({"root":root,"disks":disks(),"mac":cfg!(target_os="macos")}),
+                            json!({"root":root,"disks":disks(),"mac":cfg!(target_os="macos"),"prefs":settings().and_then(|p|std::fs::read(p).ok()).and_then(|b|serde_json::from_slice::<Value>(&b).ok())}),
                         ),
                         "cancel" => stop.store(true, Ordering::Relaxed),
                         _ if busy => (),
@@ -121,28 +159,34 @@ fn main() {
                                 send("error", json!(null))
                             }
                         }
-                        "folder" => {
-                            if let Some(p) = rfd::FileDialog::new().pick_folder() {
-                                let path = p.canonicalize().ok();
-                                if path.as_ref().is_some_and(|x| {
-                                    [
-                                        dirs::download_dir(),
-                                        dirs::document_dir(),
-                                        dirs::desktop_dir(),
-                                        dirs::picture_dir(),
-                                        dirs::video_dir(),
-                                        dirs::audio_dir(),
-                                    ]
-                                    .into_iter()
-                                    .flatten()
-                                    .any(|d| d.canonicalize().is_ok_and(|base| x.starts_with(base)))
-                                }) {
-                                    root = path;
-                                    report = Default::default();
-                                    send("root", json!(root))
-                                } else {
-                                    send("blocked", json!(null))
+                        "prefs"=>{
+                            if let Some(p)=settings(){
+                                if let Ok(bytes)=serde_json::to_vec(&json!({"lang":v["lang"],"light":v["light"]})){
+                                    let _=std::fs::create_dir_all(p.parent().unwrap()).and_then(|_|std::fs::write(p,bytes));
                                 }
+                            }
+                        }
+                        "reveal"=>if let Some(i)=v["id"].as_u64().and_then(|n|report.items.get(n as usize)){
+                            if !reveal(&i.path){send("error",Value::Null)}
+                        }
+                        "source"=>{
+                            let is_cache=v["which"]=="cache";
+                            let choice=match v["which"].as_str(){
+                                Some("cache")=>{
+                                    #[cfg(windows)]let d=Some(std::env::temp_dir());
+                                    #[cfg(target_os="macos")]let d=dirs::cache_dir();
+                                    d
+                                }
+                                Some("downloads")=>downloads.clone(),
+                                Some("folder")=>rfd::FileDialog::new().pick_folder(),
+                                _=>None,
+                            };
+                            if let Some(choice)=choice{
+                                if let Ok(path)=choice.canonicalize(){
+                                    readonly=!is_cache && ![dirs::download_dir(),dirs::document_dir(),dirs::desktop_dir(),dirs::picture_dir(),dirs::video_dir(),dirs::audio_dir()].into_iter().flatten().any(|d|d.canonicalize().is_ok_and(|base|path.starts_with(base)));
+                                    root=Some(path);cache=is_cache; report=Default::default();
+                                    send("root",json!({"path":root,"cache":cache,"readonly":readonly}))
+                                }else{send("error",Value::Null)}
                             }
                         }
                         "scan" => {
@@ -151,16 +195,16 @@ fn main() {
                                 report = Default::default();
                                 stop.store(false, Ordering::Relaxed);
                                 let flag = stop.clone();
-                                let dup = v["dup"] == true;
+                                let only_cache=cache;
                                 std::thread::spawn(move || {
                                     let _ =
-                                        reply.send_event(Msg::Result(scan::scan(&p, dup, &flag)));
+                                        reply.send_event(Msg::Result(scan::scan(&p,only_cache,&flag,|n,size,step|{let _=reply.send_event(Msg::Progress(n,size,step));})));
                                 });
                             } else {
                                 send("blocked", json!(null))
                             }
                         }
-                        "move" => {
+                        "move" if !readonly => {
                             if let Ok(ids) = serde_json::from_value::<Vec<usize>>(v["ids"].clone())
                             {
                                 busy = true;

@@ -1,5 +1,15 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
 fn main() {
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        embed_resource::compile("scripts/icon.rc", embed_resource::NONE)
+            .manifest_required()
+            .unwrap();
+    }
+    println!("cargo:rerun-if-changed=scripts");
+    println!(
+        "cargo:rustc-env=NAOBI_LOGO={}",
+        STANDARD.encode(std::fs::read("ui/logo.png").unwrap())
+    );
     println!("cargo:rerun-if-changed=ui");
     let mut css = String::new();
     for (name, range) in [

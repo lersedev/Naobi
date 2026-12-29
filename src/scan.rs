@@ -12,6 +12,10 @@ pub struct Item {
     pub path: PathBuf,
     pub size: u64,
     pub keep: Option<PathBuf>,
+    pub kind: &'static str,
+    pub age: u64,
+    #[serde(skip)]
+    root: PathBuf,
     #[serde(skip)]
     modified: SystemTime,
     #[serde(skip)]
@@ -23,6 +27,10 @@ pub struct Report {
     pub skipped: usize,
     pub limited: bool,
     pub checked: usize,
+    pub bytes: u64,
+    pub folders: std::collections::BTreeMap<String, u64>,
+    pub types: std::collections::BTreeMap<&'static str, u64>,
+    pub protected: usize,
 }
 
 fn safe(p: &Path) -> bool {
@@ -79,8 +87,10 @@ fn digest(p: &Path, stop: &AtomicBool) -> Option<blake3::Hash> {
     }
     None
 }
-fn unchanged(p: &Path, hash: blake3::Hash) -> bool {
-    p.ancestors().filter(|a| a.file_name().is_some()).all(safe)
+fn unchanged(root: &Path, p: &Path, hash: blake3::Hash) -> bool {
+    p.starts_with(root)
+        && root.canonicalize().is_ok_and(|r| r == root)
+        && p.ancestors().take_while(|a| a.starts_with(root)).all(safe)
         && p.is_file()
         && digest(p, &AtomicBool::new(false)) == Some(hash)
 }
@@ -92,8 +102,8 @@ impl Item {
             && self
                 .keep
                 .as_ref()
-                .is_none_or(|p| p != &self.path && unchanged(p, self.hash))
-            && unchanged(&self.path, self.hash)
+                .is_none_or(|p| p != &self.path && unchanged(&self.root, p, self.hash))
+            && unchanged(&self.root, &self.path, self.hash)
     }
 }
 impl Report {
@@ -106,7 +116,58 @@ impl Report {
             .count()
     }
 }
-pub fn scan(root: &Path, duplicates: bool, stop: &AtomicBool) -> Report {
+
+fn family(ext: &str) -> &'static str {
+    match ext {
+        "png" | "jpg" | "webp" | "gif" | "jpeg" | "heic" | "raw" | "tif" | "svg" => "photo",
+        "mp4" | "mov" | "avi" | "mkv" | "webm" | "m4v" => "video",
+        "mp3" | "flac" | "wav" | "m4a" | "ogg" => "audio",
+        "zip" | "rar" | "7z" | "gz" | "tar" | "iso" | "dmg" | "pkg" | "msi" | "exe" => "archive",
+        "pdf" | "doc" | "docx" | "xlsx" | "txt" | "pages" | "pptx" | "csv" | "md" => "doc",
+        _ => "other",
+    }
+}
+fn kind(ext: &str, age: u64, size: u64, cache: bool) -> &'static str {
+    if age >= 30
+        && matches!(
+            ext,
+            "tmp" | "log" | "part" | "crdownload" | "cache" | "download" | "dmp"
+        )
+    {
+        return "junk";
+    }
+    if cache {
+        return "";
+    }
+    if age >= 7 && matches!(ext, "dmg" | "pkg" | "msi" | "msix" | "iso") {
+        return "install";
+    }
+    if size >= 100_000_000 || (age >= 180 && size >= 1_000_000) {
+        return "big";
+    }
+    ""
+}
+pub fn scan(
+    root: &Path,
+    cache: bool,
+    stop: &AtomicBool,
+    mut progress: impl FnMut(usize, u64, usize),
+) -> Report {
+    let Ok(base) = root.canonicalize() else {
+        return Report {
+            skipped: 1,
+            ..Default::default()
+        };
+    };
+    if base != root {
+        return Report {
+            skipped: 1,
+            limited: true,
+            ..Default::default()
+        };
+    }
+    let root = base.as_path();
+    let mut last = std::time::Instant::now();
     let mut out = Report::default();
     let mut sizes: HashMap<u64, Vec<(PathBuf, SystemTime)>> = HashMap::new();
     let mut budget = 0;
@@ -121,6 +182,16 @@ pub fn scan(root: &Path, duplicates: bool, stop: &AtomicBool) -> Report {
             return Report::default();
         }
         budget += 1;
+        if last.elapsed().as_millis() > 180 {
+            progress(out.checked, out.bytes, 0);
+            last = std::time::Instant::now();
+        }
+        if entry
+            .as_ref()
+            .is_ok_and(|e| e.depth() == 32 && e.file_type().is_dir())
+        {
+            out.limited = true;
+        }
         if budget > 150000 {
             out.limited = true;
             break;
@@ -149,12 +220,34 @@ pub fn scan(root: &Path, duplicates: bool, stop: &AtomicBool) -> Report {
             continue;
         }
         out.checked += 1;
-        if !duplicates
-            && (time.elapsed().map_or(true, |t| t.as_secs() < 30 * 86400)
-                || !matches!(
-                    path.extension().and_then(|x| x.to_str()),
-                    Some("tmp" | "log" | "part" | "crdownload" | "cache")
-                ))
+        out.bytes += m.len();
+        let relative = path.strip_prefix(root).unwrap();
+        let key = if relative.components().count() > 1 {
+            relative
+                .components()
+                .next()
+                .unwrap()
+                .as_os_str()
+                .to_string_lossy()
+                .into_owned()
+        } else {
+            String::new()
+        };
+        *out.folders.entry(key).or_default() += m.len();
+        let ext = path
+            .extension()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .to_ascii_lowercase();
+        *out.types.entry(family(&ext)).or_default() += m.len();
+        if cache
+            && kind(
+                &ext,
+                time.elapsed().map_or(0, |v| v.as_secs() / 86400),
+                m.len(),
+                true,
+            )
+            .is_empty()
         {
             continue;
         }
@@ -162,10 +255,11 @@ pub fn scan(root: &Path, duplicates: bool, stop: &AtomicBool) -> Report {
     }
     let mut sizes: Vec<_> = sizes.into_iter().collect();
     sizes.sort_by_key(|v| std::cmp::Reverse(v.0));
+    let mut processed = 0;
+    progress(out.checked, out.bytes, 1);
     for (size, mut paths) in sizes {
-        if duplicates && paths.len() < 2 {
-            continue;
-        }
+        let duplicates = !cache && paths.len() > 1;
+        let mut pending = Vec::new();
         paths.sort();
         let mut seen = HashMap::new();
         for (path, modified) in paths {
@@ -176,27 +270,61 @@ pub fn scan(root: &Path, duplicates: bool, stop: &AtomicBool) -> Report {
                 out.limited = true;
                 return out;
             }
+            processed += 1;
+            if last.elapsed().as_millis() > 180 {
+                progress(out.checked, out.bytes, processed);
+                last = std::time::Instant::now();
+            }
+            let age = modified.elapsed().map_or(0, |v| v.as_secs() / 86400);
+            let ext = path
+                .extension()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .to_ascii_lowercase();
+            let category = kind(&ext, age, size, cache);
+            if (!duplicates && category.is_empty())
+                || !path
+                    .ancestors()
+                    .take_while(|a| a.starts_with(root))
+                    .all(safe)
+            {
+                continue;
+            }
             let Some(hash) = digest(&path, stop) else {
                 out.skipped += 1;
                 continue;
             };
-            let keep = if duplicates {
-                if let Some(first) = seen.get(&hash) {
-                    Some(PathBuf::clone(first))
-                } else {
-                    seen.insert(hash, path);
-                    continue;
-                }
-            } else {
-                None
-            };
-            out.items.push(Item {
+            let mut item = Item {
                 path,
                 size,
-                keep,
+                keep: None,
+                age,
+                kind: category,
                 modified,
                 hash,
-            });
+                root: base.clone(),
+            };
+            if duplicates {
+                if let Some(&(ref original, idx)) = seen.get(&hash) {
+                    item.keep = Some(PathBuf::clone(original));
+                    item.kind = "dup";
+                    if Option::take(&mut pending[idx]).is_some() {
+                        out.protected += 1
+                    }
+                } else {
+                    seen.insert(hash, (item.path.clone(), pending.len()));
+                    pending.push(Some(item));
+                    continue;
+                }
+            }
+            out.items.push(item)
+        }
+        for i in pending.into_iter().flatten().filter(|i| !i.kind.is_empty()) {
+            if out.items.len() >= 2000 {
+                out.limited = true;
+                return out;
+            }
+            out.items.push(i)
         }
     }
     out
@@ -206,7 +334,7 @@ mod tests {
     use super::*;
     fn fixture() -> tempfile::TempDir {
         tempfile::Builder::new()
-            .prefix("luma")
+            .prefix("naobi")
             .tempdir_in(if cfg!(windows) {
                 std::env::current_dir().unwrap()
             } else {
@@ -231,7 +359,7 @@ mod tests {
         assert_eq!(fs::read(d.join("b")).unwrap(), b"edit");
     }
     fn find(p: &Path) -> Report {
-        scan(p, true, &AtomicBool::new(false))
+        scan(p, false, &AtomicBool::new(false), |_, _, _| {})
     }
     #[test]
     fn protect_original() {
@@ -250,7 +378,8 @@ mod tests {
     #[test]
     fn age_and_type() {
         let dir = fixture();
-        let d = dir.path();
+        let canonical = dir.path().canonicalize().unwrap();
+        let d = canonical.as_path();
         for n in ["old.tmp", "old.pdf", "new.tmp"] {
             let p = d.join(n);
             fs::write(&p, "test").unwrap();
@@ -263,8 +392,48 @@ mod tests {
                     .unwrap()
             }
         }
-        assert_eq!(scan(d, false, &AtomicBool::new(false)).items.len(), 1);
-        assert!(scan(d, true, &AtomicBool::new(true)).items.is_empty())
+        assert_eq!(
+            scan(d, true, &AtomicBool::new(false), |_, _, _| {})
+                .items
+                .len(),
+            1
+        );
+        assert!(
+            scan(d, true, &AtomicBool::new(true), |_, _, _| {})
+                .items
+                .is_empty()
+        )
+    }
+    #[test]
+    fn inventory_and_protection() {
+        let dir = fixture();
+        let canonical = dir.path().canonicalize().unwrap();
+        let d = canonical.as_path();
+        fs::create_dir(d.join("Media")).unwrap();
+        for n in ["a.tmp", "Media/b.png"] {
+            fs::write(d.join(n), "same").unwrap();
+            fs::OpenOptions::new()
+                .write(true)
+                .open(d.join(n))
+                .unwrap()
+                .set_modified(SystemTime::now() - std::time::Duration::from_secs(40 * 86400))
+                .unwrap();
+        }
+        let r = find(d);
+        assert_eq!(r.items.len(), 1);
+        assert_eq!(r.items[0].kind, "dup");
+        assert_eq!(r.protected, 1);
+        assert_eq!(r.folders["Media"], 4);
+        assert_eq!(r.bytes, 8);
+        assert_eq!(r.types["photo"], 4);
+    }
+    #[test]
+    fn boundaries() {
+        assert_eq!(kind("tmp", 29, 2, false), "");
+        assert_eq!(kind("dmg", 7, 4, false), "install");
+        assert_eq!(kind("mov", 1, 100_000_000, false), "big");
+        assert_eq!(kind("pdf", 180, 1_000_000, false), "big");
+        assert_eq!(kind("mov", 90, 100_000_000, true), "");
     }
     #[cfg(unix)]
     #[test]
@@ -273,6 +442,9 @@ mod tests {
         let a = d.path().join("a");
         fs::write(&a, "a").unwrap();
         std::os::unix::fs::symlink(&a, d.path().join("link")).unwrap();
-        assert!(find(d.path()).items.is_empty())
+        assert!(find(&d.path().canonicalize().unwrap()).items.is_empty());
+        let link = d.path().join("folder-link");
+        std::os::unix::fs::symlink(d.path(), &link).unwrap();
+        assert!(find(&link).limited)
     }
 }
