@@ -1,13 +1,13 @@
-# Naobi 0.3 — local preview
+# Naobi 0.4 — local preview
 
 A desktop storage analyzer for macOS and Windows. Rust handles disk access, scanning, validation and Trash operations. Tao and Wry host the embedded user interface. No network service, account, telemetry or external font server is required. Manrope license terms are in ui/Manrope-LICENSE.
 
 ## Using Naobi
 
 1. Start in Downloads or choose a folder. The cache shortcut inspects the macOS user cache or Windows temporary folder for old temporary files only.
-2. Add up to 12 non-overlapping folders and exclude subfolders for this session. A read-only location makes the entire selection read-only. Changing sources resets the scan. Clear checked rows first.
+2. Add up to 12 non-overlapping folders and exclude subfolders for this session. A read-only location makes the entire selection read-only. Expand the source controls to adjust folders after a scan. Changing sources resets the scan. Cancelling a repeat scan restores the previous report. Clear checked rows first.
 3. Quick analysis reads metadata only. Drill into folders, filter by file type, search by path and inspect the largest files below the current folder in pages of 50. A full scan also looks for duplicates and cleanup candidates. Review files by category, sort by name, age or size, or filter by path. Open the containing folder to inspect an item.
-4. Select individual items or the currently displayed rows. Selections persist across categories, including when hidden by filters. Review every path in the confirmation sheet. Cancel to keep all files.
+4. Select individual items or the currently displayed rows. Selections persist across categories, including when hidden by filters. The selection bar counts items outside the current list. Review every path in the confirmation sheet. Cancel to keep all files.
 5. Restore moved items in Finder or Recycle Bin. Free space usually does not increase until the system Trash is emptied separately.
 
 JSON export saves scan statistics, folder and type totals, candidate paths and the 50 largest files across all sources. Filters do not redact this report. Save as a new .json file. Do not share reports without checking the paths.

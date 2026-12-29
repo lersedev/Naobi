@@ -25,7 +25,7 @@ eval(
     `
 function click(id){document.onclick({target:{closest:()=>({dataset:{id}})}})}
 for(const k of Object.keys(languages)){
-lang=k;receive('init',{root:'/demo',options:{roots:['/demo'],excluded:[],cache:false},mac:true,disks:[{size:500,free:210,name:'Test',fs:'APFS'}]})
+lang=k;receive('init',{root:'/demo',downloads:'/demo',options:{roots:['/demo'],excluded:[],cache:false},mac:true,disks:[{size:500,free:210,name:'Test',fs:'APFS'}]})
 assert.equal(z.length,26);assert.equal(x.length,36);assert.equal(t.length,32)
 click('quick');assert.equal(calls.at(-1).fast,true)
 const reportData={checked:2,skipped:0,protected:0,items:[],bytes:150,hashed:0,elapsed_ms:17}
@@ -37,9 +37,17 @@ click('all');assert(!els.main.innerHTML.includes('id="list"'))
 click('scan');assert.equal(calls.at(-1).fast,false)
 receive('results',{...reportData,protected:1,items:[{path:'<img>',keep:'original',kind:'dup',size:75,age:2}]})
 assert(!els['#list'].innerHTML.includes('<img>'))
+const previous=report
+click('scan');click('cancel');assert.equal(calls.at(-1).cmd,'cancel')
+receive('cancelled',null);assert.equal(report,previous);assert.equal(busy,'')
+assert(els["#list"].innerHTML.includes("original"))
+click('bulk');click('bulk');assert.equal(selected.size,0)
 click('retain0');assert.equal(calls.at(-1).cmd,'retain')
 receive('retained',[{path:'original',keep:'<img>',kind:'dup',size:75,age:2}])
 click('bulk');click('dup');assert.equal(selected.size,1)
+click('junk');assert(els.footer.innerHTML.includes(w[15]));click('dup')
+const beforeFolder=calls.length
+click('folder');assert.equal(calls.length,beforeFolder)
 click('quick');assert.equal(selected.size,1)
 const before=calls.length
 click('review');click('back');assert.equal(calls.length,before)
@@ -48,6 +56,9 @@ receive('moved',{moved:0,bytes:0,failed:['<img>'],changed:[]})
 assert(!els.main.innerHTML.includes('<img>'))
 for(const id of Object.keys(labels)){click(id);assert(!els.main.innerHTML.includes('undefined'))}
 click('home');click('downloads');assert.deepEqual(calls.at(-1),{cmd:'source',which:'downloads'})
+receive('results',reportData)
+receive('root',{options:{roots:['/tmp/alt'],excluded:[],cache:false},readonly:true})
+assert.equal(report,null);assert.equal(root,'/tmp/alt');assert.equal(selected.size,0)
 }
 console.log('10 locales passed')
 `,

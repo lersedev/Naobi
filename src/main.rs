@@ -167,11 +167,12 @@ fn main() {
                 Msg::Progress(n,size,step)=>send("progress",json!([n,size,step])),
                 Msg::Result(r) => {
                     busy = false;
-                    report = *r;
                     if stop.load(Ordering::Relaxed) {
-                        report = Default::default()
+                        send("cancelled", Value::Null)
+                    } else {
+                        report = *r;
+                        send("results", json!(report))
                     }
-                    send("results", json!(report))
                 }
                 Msg::Moving(n,total)=>send("moving",json!([n,total])),
                 Msg::Moved(n) => {
@@ -183,7 +184,7 @@ fn main() {
                     match v["cmd"].as_str().unwrap_or("") {
                         "init" => send(
                             "init",
-                            json!({"root":options.roots.first(),"options":options,"readonly":readonly,"disks":disks(),"mac":cfg!(target_os="macos"),"prefs":settings().and_then(|p|std::fs::read(p).ok()).and_then(|b|serde_json::from_slice::<Value>(&b).ok())}),
+                            json!({"downloads":downloads,"root":options.roots.first(),"options":options,"readonly":readonly,"disks":disks(),"mac":cfg!(target_os="macos"),"prefs":settings().and_then(|p|std::fs::read(p).ok()).and_then(|b|serde_json::from_slice::<Value>(&b).ok())}),
                         ),
                         "cancel" => stop.store(true, Ordering::Relaxed),
                         _ if busy => (),
@@ -233,7 +234,7 @@ fn main() {
                                         "folder"|"add"|"exclude"=>rfd::FileDialog::new().pick_folder(),
                                         _=>None
                                     };
-                                    let Some(choice)=choice else{return};
+                                    let Some(choice)=choice else{if matches!(action,"downloads"|"cache"){send("error",Value::Null)} return};
                                     if action=="cache" && !choice.symlink_metadata().is_ok_and(|m|!m.is_symlink()){send("error",Value::Null);return}
                                     let Ok(path)=choice.canonicalize() else{send("error",Value::Null);return};
                                     match action{
@@ -255,7 +256,7 @@ fn main() {
                         }
                         "scan"=>{
                             if options.roots.is_empty(){send("blocked",Value::Null);return}
-                            busy=true;report=Default::default();
+                            busy=true;
                             options.fast=v["fast"]==true;
                             options.min_mb=v["mb"].as_u64().unwrap_or(100).clamp(1,100000);
                             options.old_days=v["days"].as_u64().unwrap_or(180).clamp(30,3650);
