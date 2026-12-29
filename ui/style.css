@@ -1,0 +1,57 @@
+*{box-sizing:border-box}
+body{margin:0;display:flex;height:100vh;background:radial-gradient(ellipse at 98% 10%,#c5e7ff,transparent 58%),radial-gradient(ellipse at 0% 96%,#d1caff,transparent 54%),linear-gradient(128deg,#e2f7ff,#f3f7ff 55%,#eaeaff);color:#172446;font:600 14px Manrope,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.02em}
+aside{width:22%;min-width:190px;max-width:260px;padding:32px 17px 23px;display:flex;flex-direction:column;background:#ffffff52;border-right:1px solid white}
+.logo{display:flex;align-items:center;gap:11px;margin:0 12px 48px;font-size:26px;font-weight:800;letter-spacing:-1.5px}
+.logo i,.tile{display:grid;place-items:center;color:white;width:42px;height:42px;border-radius:14px;background:linear-gradient(145deg,#76eaff,#3376fc 57%,#713df9);box-shadow:inset 0 2px 3px #ffffffaa,0 6px 14px #3968dc39}
+svg{height:20px;width:20px;flex:none}
+.logo svg,.tile svg{height:25px;width:25px}
+button,select{font:inherit;letter-spacing:inherit;border:0;background:none;color:inherit;cursor:pointer;border-radius:15px;padding:12px 16px;display:flex;gap:10px;align-items:center;transition:.2s}
+button:hover,select:hover{background-color:#ffffffa6;transform:translateY(-1px)}
+button:disabled{opacity:.48;cursor:default;transform:none}
+aside button{color:#485776;font-weight:700;gap:13px;margin-bottom:5px;text-align:left}
+.active,.light,select{background:#ffffffb8;box-shadow:0 3px 12px #526b9a0e,inset 0 1px 1px white;color:#245bdf}
+.bottom{margin-top:auto}
+select{width:100%;color:inherit}
+main{flex:1;overflow:auto;padding:clamp(23px,3.4vw,50px);max-width:1300px;margin:0 auto}
+header,.row,footer{display:flex;align-items:center;gap:12px;justify-content:space-between}
+h1,h2,h3,p{margin:0}
+h1{font-size:32px;font-weight:800;letter-spacing:-1.4px}
+h2{margin:30px 0 16px;font-size:21px;letter-spacing:-.7px}
+h3{font-size:19px;letter-spacing:-.6px}
+header{margin-bottom:23px}
+header button{padding:11px;border-radius:50%;background:#ffffff9c}
+section,.card,dialog{background:linear-gradient(130deg,#ffffffd9,#ffffff82);border:1px solid #fff;border-radius:27px;box-shadow:0 12px 28px #4d5f9310,inset 0 1px 1px #fff;padding:25px}
+.hero{position:relative;overflow:hidden;background:radial-gradient(ellipse at 89% 80%,#afbcff,transparent 53%),linear-gradient(115deg,#ffffffed,#d7f4ff 60%,#acf0ff);padding:32px 4.5%;isolation:isolate}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.name,.badge,small{display:flex;align-items:center;gap:8px}
+.name{font-weight:750;font-size:16px;max-width:54%;overflow-wrap:anywhere}
+strong{display:block;font-size:clamp(38px,5vw,65px);line-height:1.14;letter-spacing:-.065em;font-weight:800;margin:6px 0}
+strong span{font-size:.55em;letter-spacing:-.04em}
+.stats{display:flex;gap:22px;margin-top:21px;flex-wrap:wrap;max-width:60%;font-size:13px}
+.stats b:before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#4c73fc;margin-right:7px}
+.stats b+b:before{background:#fff;box-shadow:0 1px 4px #5488aa55}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:17px}
+.card{flex-direction:column;align-items:start;text-align:left;gap:14px;justify-content:flex-start}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px #627cad25;background:white}
+.card .row{width:100%}
+.card .row>svg{color:#617593}
+.tile{width:48px;height:48px;border-radius:16px}
+.purple{background:linear-gradient(145deg,#ddb2ff,#9365fe 58%,#6742ed)}
+p,small{color:#526584;line-height:1.6;font-size:14px}
+small{font-size:12px;margin:17px 5px 0}
+small svg{color:#117c70;width:17px}
+.primary{background:linear-gradient(135deg,#347ffa,#4c56ed);color:white;box-shadow:0 5px 15px #3158ca30}
+.primary:hover{filter:brightness(1.08)}
+section+section,.gap,footer{margin-top:17px}
+section p{margin:10px 0 18px}
+.path{word-break:break-all;user-select:text;unicode-bidi:plaintext}
+label{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #53719923}
+label div{flex:1}label small{margin:5px 0}
+input{height:18px;width:18px;accent-color:#4165fa}
+footer{position:sticky;bottom:0;background:#f4f8fff5;box-shadow:0 4px 22px #354c9d26;padding:13px;border-radius:20px}
+dialog{max-width:460px;color:inherit;background:#f2f7ff}
+dialog::backdrop{background:#162d5e4a;backdrop-filter:blur(9px)}
+dialog p{margin:16px 0}
+progress{width:100%;accent-color:#4276fc}
+.badge{color:#435a80;font-size:13px}
+@media(max-width:930px){aside{padding:24px 10px}.card,section{padding:19px}.stats{gap:9px}.hero{padding:24px}.grid{gap:12px}}

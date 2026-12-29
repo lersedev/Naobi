@@ -1,0 +1,27 @@
+name: Desktop
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update
+      - run: cargo test --locked
+      - if: runner.os == 'macOS'
+        run: |
+          bash scripts/mac.sh
+          ditto -c -k --keepParent dist/Luma.app Luma-macOS.zip
+      - if: runner.os == 'Windows'
+        run: cargo build --release --locked
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Luma-${{ runner.os }}
+          path: |
+            Luma-macOS.zip
+            target/release/luma.exe
+          if-no-files-found: error
